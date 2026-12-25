@@ -32,15 +32,19 @@ public actor ClipboardStore {
         self.file = file
     }
 
-    public func add(_ content: ClipboardContent, at date: Date) throws {
+    @discardableResult
+    public func add(_ content: ClipboardContent, at date: Date) throws -> Bool {
         switch content {
         case .text(let text):
             let kind = ClipboardEntry.isLink(text) ? "link" : "text"
             try add(Data(text.utf8), kind: kind, text: text, image: nil, at: date)
         case .image(let copiedImage):
-            guard let image = PNGImage(copiedImage), image.data.count <= ClipboardContent.byteLimit else { return }
+            guard let image = PNGImage(copiedImage), image.data.count <= ClipboardContent.byteLimit else {
+                return false
+            }
             try add(image.data, kind: "image", text: nil, image: image, at: date)
         }
+        return true
     }
 
     public func entries(matching text: String) throws -> [ClipboardEntry] {

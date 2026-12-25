@@ -20,6 +20,8 @@ Choose **Indefinitely**, or a time under **Minutes** or **Hours**. The display s
 to sleep by itself. The top of the menu shows the time that is left and when the session ends. Choose another
 time to replace the session, or **Stop** to end it. Quitting Gom ends it too.
 
+You hear a short sound when a session starts, and another one when its time is up.
+
 Your Mac still sleeps when you close the lid or choose Sleep. If the end time passes while it sleeps, the
 session is over when it wakes.
 
@@ -35,6 +37,7 @@ menu, to find something you copied before.
 - With several words, all of them must be in the text, in any order.
 - The newest entries come first, and the list shows up to 200. Copying the same thing again moves it to the top.
 - An entry is deleted 30 days after you last copied it.
+- You hear a quiet sound each time Gom saves what you copied.
 
 Gom does not keep copied files, anything over 20 MB, or content that an app marks as concealed, transient or
 auto-generated. Many password managers mark passwords this way, but not every app does.

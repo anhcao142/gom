@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let duration = item.representedObject as? AwakeDuration else { return }
         do {
             try keepAwake.start(duration)
+            Sound.awakeStarted?.restart()
         } catch {
             Self.log("Keep awake did not start", error)
             showAlert("Your Mac could not be kept awake", error)
@@ -96,6 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func refresh() {
         if keepAwake.session?.hasEnded(at: .now) == true {
             keepAwake.stop()
+            Sound.awakeEnded?.restart()
         }
         if keepAwake.session == nil {
             countdownTimer?.invalidate()
@@ -117,7 +119,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let copyDate = Date.now
         Task {
             do {
-                try await store.add(content, at: copyDate)
+                if try await store.add(content, at: copyDate) {
+                    Sound.copied?.restart()
+                }
             } catch {
                 Self.log("Copied content was not saved", error)
             }

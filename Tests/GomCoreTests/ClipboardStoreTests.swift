@@ -183,6 +183,18 @@ struct ClipboardStoreTests {
         }
     }
 
+    @Test func addTellsWhetherTheContentWasSaved() async throws {
+        try await withStoreFixture { fixture in
+            let image = try sampleImage(width: 4, height: 3, type: .png)
+            for content in [ClipboardContent.text("first"), .text("first"), .image(image), .image(image)] {
+                #expect(try await fixture.store.add(content, at: sampleDate()))
+            }
+            let tooLarge = image + Data(count: 20 * 1024 * 1024)
+            #expect(try await !fixture.store.add(.image(tooLarge), at: sampleDate()))
+            #expect(try await !fixture.store.add(.image(Data("not an image".utf8)), at: sampleDate()))
+        }
+    }
+
     @Test func contentIsReturnedUnchanged() async throws {
         try await withStoreFixture { fixture in
             let text = "  Họp\n\tnhóm  "
