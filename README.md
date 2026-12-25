@@ -1,0 +1,67 @@
+# Gom
+
+Gom is a small macOS menu bar app that does three things: it shows the power of your charger and battery, keeps
+your Mac awake, and keeps a history of what you copy. Everything stays on your Mac.
+
+## The menu bar item
+
+- The icon is a tray with a bolt. The tray is filled while Gom keeps your Mac awake.
+- During a timed session, the time that is left is next to the icon. A session without an end shows `∞`.
+- With a charger, the top number is what the charger can give and the bottom number is what goes into the
+  battery. `65W` over `+19W` means a 65 W charger, with 19 W charging the battery. A minus means that the
+  battery is being used.
+- Without a charger, there is one number, such as `−12W`.
+
+The numbers change every 5 seconds, and at once when you plug in or unplug the charger.
+
+## Keep awake
+
+Choose **Indefinitely**, or a time under **Minutes** or **Hours**. The display stays on, and your Mac does not go
+to sleep by itself. Choose another time to replace the session, or **Stop** to end it. Quitting Gom ends it too.
+
+Your Mac still sleeps when you close the lid or choose Sleep. If the end time passes while it sleeps, the
+session is over when it wakes.
+
+## Clipboard history
+
+Gom keeps the text, links and images you copy. Press **Control-Option-V**, or choose **Search clipboard…** in the
+menu, to find something you copied before.
+
+- Type to search. The arrow keys move, Return copies the entry, and Esc closes the window. A click on an entry
+  copies it too.
+- Gom only puts the entry on the clipboard. You paste it yourself.
+- Marks and capital letters do not matter: "hop" finds "Họp" and "duong" finds "Đường".
+- With several words, all of them must be in the text, in any order.
+- The newest entries come first, and the list shows up to 200. Copying the same thing again moves it to the top.
+- An entry is deleted 30 days after you last copied it.
+
+Gom does not keep copied files, anything over 20 MB, or content that an app marks as concealed, transient or
+auto-generated. Many password managers mark passwords this way, but not every app does.
+
+Choose **Pause clipboard** before you copy something private. What you copy during the pause is never saved. The
+pause ends when you choose it again, or when Gom restarts.
+
+## Privacy
+
+Gom never uses the network. The history is in `Library/Application Support/Gom`, in a folder that only your user
+account can open. It is not encrypted by Gom, and a backup of your Mac can hold a copy of it.
+
+## Permissions
+
+macOS asks for one permission: to read what you copy in other apps. The question comes the first time you copy
+something while Gom is open. After that, the menu has **Allow clipboard access…**, which opens System Settings >
+Privacy & Security > Paste from Other Apps. Allow Gom there, and it saves what you copy from then on. Until you
+do, Gom does not read the clipboard, so macOS does not ask at every copy.
+
+The watts, keep awake and the shortcut need no permission.
+
+## Build and install
+
+You need macOS 26 or later and Xcode 26 or later.
+
+1. Run `scripts/bundle.sh`. It builds `build/Gom.app`.
+2. Copy `build/Gom.app` to `/Applications` and open it.
+3. To open Gom by itself when you log in, choose **Start at login** in the menu.
+
+The script signs the app ad hoc, so macOS asks for clipboard access again after each build. To keep it, set
+`GOM_CERTIFICATE` to the name of a code signing certificate in your keychain before you run it.
