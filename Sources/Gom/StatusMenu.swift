@@ -12,6 +12,7 @@ final class StatusMenu {
         title: "Allow clipboard access…", action: #selector(AppDelegate.openClipboardSettings), keyEquivalent: "")
     private let loginItem = NSMenuItem(
         title: "Start at login", action: #selector(AppDelegate.toggleStartAtLogin), keyEquivalent: "")
+    private var shownState: (isAwake: Bool, watts: [String])?
 
     init(target: AppDelegate) {
         let searchItem = NSMenuItem(
@@ -45,9 +46,13 @@ final class StatusMenu {
 
     func show(_ session: AwakeSession?, _ power: PowerReading) {
         let timeFormat = Date.FormatStyle(date: .omitted, time: .shortened)
-        awakeHeader.title = session?.title(timeFormat: timeFormat) ?? "Keep awake:"
+        awakeHeader.title = session?.title(at: .now, timeFormat: timeFormat) ?? "Keep awake:"
         stopItem.isHidden = session == nil
-        statusItem.button?.image = StatusImage.image(countdown: session?.countdown(at: .now), watts: power.lines)
+
+        let state = (isAwake: session != nil, watts: power.lines)
+        if let shownState, shownState == state { return }
+        shownState = state
+        statusItem.button?.image = StatusImage.image(isAwake: state.isAwake, watts: state.watts)
     }
 
     func showClipboard(isPaused: Bool, isBlocked: Bool) {

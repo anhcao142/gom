@@ -6,7 +6,6 @@ your Mac awake, and keeps a history of what you copy. Everything stays on your M
 ## The menu bar item
 
 - The icon is a tray with a bolt. The tray is filled while Gom keeps your Mac awake.
-- During a timed session, the time that is left is next to the icon. A session without an end shows `∞`.
 - With a charger, the top number is what the charger can give and the bottom number is what goes into the
   battery. `65W` over `+19W` means a 65 W charger, with 19 W charging the battery. A minus means that the
   battery is being used.
@@ -17,7 +16,8 @@ The numbers change every 5 seconds, and at once when you plug in or unplug the c
 ## Keep awake
 
 Choose **Indefinitely**, or a time under **Minutes** or **Hours**. The display stays on, and your Mac does not go
-to sleep by itself. Choose another time to replace the session, or **Stop** to end it. Quitting Gom ends it too.
+to sleep by itself. The top of the menu shows the time that is left and when the session ends. Choose another
+time to replace the session, or **Stop** to end it. Quitting Gom ends it too.
 
 Your Mac still sleeps when you close the lid or choose Sleep. If the end time passes while it sleeps, the
 session is over when it wakes.

@@ -34,11 +34,9 @@ public enum AwakeDuration: Sendable {
 }
 
 public struct AwakeSession: Sendable {
-    private let duration: AwakeDuration
     private let end: Date?
 
     public init(duration: AwakeDuration, start: Date) {
-        self.duration = duration
         end = duration.length.map { start + $0 }
     }
 
@@ -51,14 +49,10 @@ public struct AwakeSession: Sendable {
         return now >= end
     }
 
-    public func title(timeFormat: Date.FormatStyle) -> String {
+    public func title(at now: Date, timeFormat: Date.FormatStyle) -> String {
         guard let end else { return "Awake until you stop it" }
-        return "Awake for \(duration.title), until \(end.formatted(timeFormat))"
-    }
-
-    public func countdown(at now: Date) -> String {
-        guard let end else { return "∞" }
         let seconds = Int(max(0, end.timeIntervalSince(now)).rounded(.up))
-        return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+        let timeLeft = String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+        return "\(timeLeft) left, until \(end.formatted(timeFormat))"
     }
 }

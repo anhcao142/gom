@@ -21,27 +21,24 @@ struct AwakeSessionTests {
     @Test func indefiniteSessionNeverEnds() {
         let session = AwakeSession(duration: .indefinite, start: start)
         #expect(!session.hasEnded(at: .distantFuture))
-        #expect(session.countdown(at: start) == "∞")
-        #expect(session.title(timeFormat: timeFormat("en_GB")) == "Awake until you stop it")
+        #expect(session.title(at: start, timeFormat: timeFormat("en_GB")) == "Awake until you stop it")
     }
 
-    @Test func titleHasTheDurationAndTheEndInTheTimeFormatOfTheLocale() {
-        let afternoon = start + 8 * 3600 + 20 * 60
-        let hour = AwakeSession(duration: .hours(1), start: afternoon)
-        #expect(hour.title(timeFormat: timeFormat("en_GB")) == "Awake for 1 hour, until 17:20")
-        #expect(hour.title(timeFormat: timeFormat("en_US")) == "Awake for 1 hour, until 5:20\u{202F}PM")
-        let minutes = AwakeSession(duration: .minutes(25), start: afternoon)
-        #expect(minutes.title(timeFormat: timeFormat("en_GB")) == "Awake for 25 minutes, until 16:45")
+    @Test func titleHasTheTimeLeftAndTheEndInTheTimeFormatOfTheLocale() {
+        let session = AwakeSession(duration: .minutes(20), start: start + 13 * 3600 + 20 * 60)
+        let now = start + 13 * 3600 + 30 * 60 + 13
+        #expect(session.title(at: now, timeFormat: timeFormat("en_GB")) == "0:09:47 left, until 21:40")
+        #expect(session.title(at: now, timeFormat: timeFormat("en_US")) == "0:09:47 left, until 9:40\u{202F}PM")
     }
 
-    @Test func countdownStartsAtTheDurationAndStopsAtZero() {
-        let session = AwakeSession(duration: .hours(1), start: start)
-        #expect(session.countdown(at: start) == "1:00:00")
-        #expect(session.countdown(at: start + 28) == "0:59:32")
-        #expect(session.countdown(at: start + 28.4) == "0:59:32")
-        #expect(session.countdown(at: start + 3599.5) == "0:00:01")
-        #expect(session.countdown(at: start + 4000) == "0:00:00")
-        #expect(AwakeSession(duration: .hours(24), start: start).countdown(at: start) == "24:00:00")
+    @Test(
+        arguments: [
+            (0, "24:00:00"), (28, "23:59:32"), (28.4, "23:59:32"), (23 * 3600, "1:00:00"), (86_399.5, "0:00:01"),
+            (90_000, "0:00:00"),
+        ] as [(TimeInterval, String)])
+    func timeLeftCountsDownToZero(seconds: TimeInterval, timeLeft: String) {
+        let session = AwakeSession(duration: .hours(24), start: start)
+        #expect(session.title(at: start + seconds, timeFormat: timeFormat("en_GB")).hasPrefix("\(timeLeft) left, "))
     }
 
     @Test func choicesHaveTheirTitles() {
