@@ -87,13 +87,21 @@ struct AppUpdateTests {
         }
     }
 
-    @Test func leftoverOfAnEarlierUpdateIsRemoved() throws {
+    @Test func linkToAnAppIsRefused() throws {
         try withFolder { folder in
-            let leftover = try addBundle(".Gom.app.new", content: "partial", to: folder)
+            let bundle = try addBundle("Gom.app", content: "old", to: folder)
+            let target = try addBundle("Other.app", content: "new", to: folder)
+            let link = folder.appending(path: "download/Gom.app", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(
+                at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: target.path)
 
-            try AppUpdate.removeLeftover(leftover)
-            #expect(try names(in: folder).isEmpty)
-            try AppUpdate.removeLeftover(leftover)
+            try AppUpdate.requireFolder(target)
+            #expect(throws: UpdateError.self) { try AppUpdate.requireFolder(link) }
+            #expect(throws: UpdateError.self) { try AppUpdate.requireFolder(folder.appending(path: "missing.app")) }
+            #expect(throws: UpdateError.self) { try AppUpdate.install(link, over: bundle) }
+
+            #expect(try content(of: bundle) == "old")
         }
     }
 
