@@ -5,11 +5,12 @@ your Mac awake, and keeps a history of what you copy. Everything stays on your M
 
 ## The menu bar item
 
-- The icon is a tray with a bolt. The tray is filled while Gom keeps your Mac awake.
+- The item shows the power in watts. It has a solid background while Gom keeps your Mac awake.
 - With a charger, the top number is what the charger can give and the bottom number is what goes into the
   battery. `65W` over `+19W` means a 65 W charger, with 19 W charging the battery. A minus means that the
   battery is being used.
-- Without a charger, there is one number, such as `−12W`.
+- Without a charger, there is one larger number, such as `−12W`.
+- On a Mac without a battery, it shows `Gom`.
 
 The numbers change every 5 seconds, and at once when you plug in or unplug the charger.
 
