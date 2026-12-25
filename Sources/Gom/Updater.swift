@@ -14,9 +14,10 @@ final class Updater {
         Thread.detachNewThread {
             let isRestarting = Self.update()
             Task { @MainActor in
-                self.isRunning = false
                 if isRestarting {
                     NSApp.terminate(nil)
+                } else {
+                    self.isRunning = false
                 }
             }
         }

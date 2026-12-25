@@ -31,7 +31,7 @@ public struct AppUpdate {
         let archive = folder.appending(path: "Gom.zip", directoryHint: .notDirectory)
         try Self.download(to: archive)
         try Self.run(
-            "/usr/bin/ditto", ["-xk", Self.path(archive), Self.path(folder)],
+            "/usr/bin/ditto", ["-xk", archive.path, folder.path],
             failure: "The download could not be unpacked.")
         app = folder.appending(path: "Gom.app", directoryHint: .isDirectory)
         try Self.verify(app)
@@ -55,42 +55,30 @@ public struct AppUpdate {
         guard bundle.pathExtension == "app" else {
             throw UpdateError("Gom is not running from an app that can be replaced.")
         }
-        let newBundle = bundle.deletingLastPathComponent()
-            .appending(path: ".\(bundle.lastPathComponent).new", directoryHint: .isDirectory)
-        // An update that was cut off can leave this behind, and it would make every later one fail.
-        try removeLeftover(newBundle)
-        // After a swap this is the old version.
-        defer { removeOldVersion(newBundle) }
-
-        try run(
-            "/usr/bin/ditto", [path(app), path(newBundle)],
-            failure: "The new version could not be copied to the folder Gom is in.")
-        try verify(newBundle)
-        try swap(bundle, newBundle)
-    }
-
-    static func removeLeftover(_ newBundle: URL) throws {
-        do {
-            try FileManager.default.removeItem(at: newBundle)
-        } catch CocoaError.fileNoSuchFile {
-            return
-        } catch {
-            logger.error("Leftover update was not deleted: \(error, privacy: .public)")
-            throw UpdateError("\(newBundle.lastPathComponent) from an earlier update could not be deleted.")
-        }
+        // The user can take long to answer, so the check from before the question no longer counts.
+        try verify(app)
+        try swap(bundle, app)
     }
 
     static func swap(_ bundle: URL, _ newBundle: URL) throws {
-        guard renamex_np(path(newBundle), path(bundle), UInt32(RENAME_SWAP)) == 0 else {
+        guard renamex_np(newBundle.path, bundle.path, UInt32(RENAME_SWAP)) == 0 else {
             logger.error("New version was not put in place: \(errno, privacy: .public)")
             throw UpdateError("The new version could not be put in place.")
         }
     }
 
     static func verify(_ app: URL) throws {
+        try requireFolder(app)
         try run(
-            "/usr/bin/codesign", ["--verify", "--strict", "-R=\(signatureRequirement)", path(app)],
+            "/usr/bin/codesign", ["--verify", "--strict", "-R=\(signatureRequirement)", app.path],
             failure: "The new version did not pass the signature check.")
+    }
+
+    static func requireFolder(_ app: URL) throws {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: app.path)
+        guard attributes?[.type] as? FileAttributeType == .typeDirectory else {
+            throw UpdateError("The download is not an app.")
+        }
     }
 
     private static func download(to archive: URL) throws {
@@ -101,7 +89,7 @@ public struct AppUpdate {
                 "--proto", "=https", "--proto-redir", "=https",
                 "--max-time", downloadSecondLimit,
                 "--max-filesize", downloadByteLimit,
-                "--output", path(archive),
+                "--output", archive.path,
                 releaseURL,
             ],
             failure: "The latest version could not be downloaded.")
@@ -124,14 +112,6 @@ public struct AppUpdate {
         return numbers.compactMap(\.self)
     }
 
-    private static func removeOldVersion(_ newBundle: URL) {
-        do {
-            try FileManager.default.removeItem(at: newBundle)
-        } catch {
-            logger.error("Old version was not deleted: \(error, privacy: .public)")
-        }
-    }
-
     private static func run(_ tool: String, _ arguments: [String], failure: String) throws {
         let process = Process()
         let output = Pipe()
@@ -151,9 +131,5 @@ public struct AppUpdate {
             logger.error("\(tool, privacy: .public) failed: \(details, privacy: .public)")
             throw UpdateError(failure)
         }
-    }
-
-    private static func path(_ url: URL) -> String {
-        url.path(percentEncoded: false)
     }
 }

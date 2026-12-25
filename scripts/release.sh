@@ -32,6 +32,11 @@ fi
 
 scripts/bundle.sh
 
+requirement="identifier \"io.github.anhcao142.gom\" and certificate leaf = H\"$certificate\""
+if ! codesign --verify --strict -R="$requirement" build/Gom.app; then
+    fail "build/Gom.app does not pass the signature check of the updater."
+fi
+
 version=$(/usr/bin/plutil -extract CFBundleShortVersionString raw build/Gom.app/Contents/Info.plist)
 archive=build/Gom.zip
 rm -f "$archive"
