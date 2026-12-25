@@ -127,7 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func deleteExpiredEachDay() async {
         await deleteExpired()
         // Unlike a timer, this also arrives when the Mac slept through midnight.
-        for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged).map({ _ in }) {
+        for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) {
             await deleteExpired()
         }
     }

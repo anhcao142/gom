@@ -14,11 +14,15 @@ public actor ClipboardStore {
             image BLOB
         );
         CREATE INDEX IF NOT EXISTS entry_copied ON entry(copied);
-        CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(text, tokenize = 'trigram remove_diacritics 1');
+        CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(text, tokenize = 'trigram');
         INSERT INTO search(search, rank) VALUES('secure-delete', 1);
         """
     private static let countLimit = 200
     private static let previewLength = 300
+    private static let blankCharacters = """
+        char(9, 10, 11, 12, 13, 32, 133, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, \
+        8232, 8233, 8239, 8287, 12288)
+        """
     private static let lifetime: TimeInterval = 30 * 24 * 60 * 60
 
     private let file: URL
@@ -54,7 +58,8 @@ public actor ClipboardStore {
         }
         return try database().rows(
             """
-            SELECT id, kind, width, height, copied, substr(entry.text, 1, \(Self.previewLength)) FROM entry
+            SELECT id, kind, width, height, copied,
+                substr(ltrim(entry.text, \(Self.blankCharacters)), 1, \(Self.previewLength)) FROM entry
             \(filter) ORDER BY copied DESC, id DESC LIMIT \(Self.countLimit)
             """,
             values, read: Self.entry)
@@ -71,10 +76,17 @@ public actor ClipboardStore {
     public func deleteExpired(at now: Date) throws {
         let database = try database()
         let oldestKept = DatabaseValue.real((now - Self.lifetime).timeIntervalSinceReferenceDate)
+        var deletedIDs: [Int64] = []
         try database.transaction {
             try database.run(
                 "DELETE FROM search WHERE rowid IN (SELECT id FROM entry WHERE copied < ?)", [oldestKept])
-            try database.run("DELETE FROM entry WHERE copied < ?", [oldestKept])
+            deletedIDs = try database.rows("DELETE FROM entry WHERE copied < ? RETURNING id", [oldestKept]) {
+                $0.integer(0)
+            }
+        }
+        if !deletedIDs.isEmpty {
+            // SQLite does not erase the copies it leaves behind when it moves rows between pages.
+            try database.execute("VACUUM")
         }
         // The write-ahead log can still hold the deleted text until it is emptied.
         try database.execute("PRAGMA wal_checkpoint(TRUNCATE)")

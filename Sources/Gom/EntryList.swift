@@ -159,6 +159,7 @@ private final class EntryCell: NSTableCellView {
         guard let source = CGImageSourceCreateWithData(image as CFData, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: 80,
         ]
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)

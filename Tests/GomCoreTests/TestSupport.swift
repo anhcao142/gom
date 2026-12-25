@@ -1,5 +1,6 @@
 import AppKit
 import Testing
+import UniformTypeIdentifiers
 
 @testable import GomCore
 
@@ -73,4 +74,16 @@ func sampleImage(width: Int, height: Int, type: NSBitmapImageRep.FileType) throw
             bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4,
             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
     return try #require(bitmap.representation(using: type, properties: [:]))
+}
+
+func sampleImage(width: Int, height: Int, orientation: Int) throws -> Data {
+    let image = try sampleImage(width: width, height: height, type: .jpeg)
+    let source = try #require(CGImageSourceCreateWithData(image as CFData, nil))
+    let oriented = NSMutableData()
+    let destination = try #require(
+        CGImageDestinationCreateWithData(oriented, UTType.jpeg.identifier as CFString, 1, nil))
+    let properties = [kCGImagePropertyOrientation: orientation] as CFDictionary
+    CGImageDestinationAddImageFromSource(destination, source, 0, properties)
+    try #require(CGImageDestinationFinalize(destination))
+    return oriented as Data
 }

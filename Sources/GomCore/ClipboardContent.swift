@@ -13,7 +13,7 @@ public enum ClipboardContent: Equatable, Sendable {
         .fileURL,
     ]
     private static let imageTypes: [NSPasteboard.PasteboardType] = [
-        .png, .tiff, NSPasteboard.PasteboardType("public.jpeg"), NSPasteboard.PasteboardType("public.heic"),
+        .png, NSPasteboard.PasteboardType("public.jpeg"), NSPasteboard.PasteboardType("public.heic"), .tiff,
     ]
 
     init?(from pasteboard: NSPasteboard) {
@@ -21,9 +21,11 @@ public enum ClipboardContent: Equatable, Sendable {
         if types.contains(.string) {
             guard let text = pasteboard.string(forType: .string) else { return nil }
             let isBlank = text.allSatisfy(\.isWhitespace)
-            guard !isBlank, text.utf8.count <= Self.byteLimit else { return nil }
-            self = .text(text)
-            return
+            if !isBlank {
+                guard text.utf8.count <= Self.byteLimit else { return nil }
+                self = .text(text)
+                return
+            }
         }
         guard
             let imageType = pasteboard.availableType(from: Self.imageTypes),

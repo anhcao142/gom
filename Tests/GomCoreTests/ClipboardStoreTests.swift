@@ -76,6 +76,29 @@ struct ClipboardStoreTests {
         }
     }
 
+    @Test func expiredTextIsGoneFromALargeHistory() async throws {
+        try await withStoreFixture { fixture in
+            let store = fixture.store
+            for number in 1...500 {
+                let words = String(repeating: "word\(number) ", count: number % 60)
+                try await store.add(.text("expired-\(number)-row \(words)"), at: sampleDate(day: 0))
+                try await store.add(.text("kept-\(number)-row \(words)"), at: sampleDate(day: 20))
+            }
+            let keptIDs = try await store.integers("SELECT id FROM entry WHERE text LIKE 'kept-%' ORDER BY id")
+
+            try await store.deleteExpired(at: sampleDate(day: 31))
+
+            #expect(try !fixture.storedBytes().contains(Data("expired-".utf8)))
+            #expect(try await store.integers("SELECT id FROM entry ORDER BY id") == keptIDs)
+            try await expectIndexInStep(store)
+            let previews = try await fixture.previews(for: "kept-300-row")
+            #expect(previews == ["kept-300-row"])
+            for name in ["clipboard.sqlite", "clipboard.sqlite-wal", "clipboard.sqlite-shm"] {
+                #expect(try permissions(of: fixture.folder.appending(path: name)) == 0o600)
+            }
+        }
+    }
+
     @Test func failedAddLeavesNoHalfEntry() async throws {
         try await withStoreFixture { fixture in
             try await fixture.add("first")
@@ -93,6 +116,18 @@ struct ClipboardStoreTests {
             let reopened = ClipboardStore(file: fixture.file)
             #expect(try await reopened.entries(matching: "first").map(\.preview) == ["first"])
             try await expectIndexInStep(reopened)
+        }
+    }
+
+    @Test func indexMadeWithTheOldTokenizerStillWorks() async throws {
+        try await withStoreFixture { fixture in
+            let old = try Database(file: fixture.file)
+            try old.execute(
+                "CREATE VIRTUAL TABLE search USING fts5(text, tokenize = 'trigram remove_diacritics 1')")
+            try await fixture.add("Họp nhóm", "Đường đi")
+            try await fixture.expect("hop", finds: ["Họp nhóm"])
+            try await fixture.expect("đường", finds: ["Đường đi"])
+            try await expectIndexInStep(fixture.store)
         }
     }
 
@@ -121,12 +156,30 @@ struct ClipboardStoreTests {
         }
     }
 
+    @Test(arguments: 1...8)
+    func imageSizeFollowsTheOrientation(orientation: Int) async throws {
+        try await withStoreFixture { fixture in
+            let image = try sampleImage(width: 40, height: 30, orientation: orientation)
+            try await fixture.store.add(.image(image), at: sampleDate())
+            let entry = try #require(try await fixture.store.entries(matching: "").first)
+            #expect(entry.kind == (orientation < 5 ? .image(width: 40, height: 30) : .image(width: 30, height: 40)))
+        }
+    }
+
     @Test func skipsImagesThatAreTooLargeOrUnreadable() async throws {
         try await withStoreFixture { fixture in
             let image = try sampleImage(width: 4, height: 3, type: .png)
             try await fixture.store.add(.image(image + Data(count: 20 * 1024 * 1024)), at: sampleDate())
             try await fixture.store.add(.image(Data("not an image".utf8)), at: sampleDate())
             #expect(try await fixture.previews() == [])
+        }
+    }
+
+    @Test(arguments: [" ", "\n", "\t", "\r\n", "\u{A0}", "\u{3000}"])
+    func previewSkipsALongBlankStart(blank: String) async throws {
+        try await withStoreFixture { fixture in
+            try await fixture.add(String(repeating: blank, count: 400) + "text")
+            #expect(try await fixture.previews() == ["text"])
         }
     }
 

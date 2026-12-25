@@ -81,6 +81,16 @@ struct ClipboardSearchTests {
         }
     }
 
+    @Test func nullCharacterInTheQueryIsIgnored() async throws {
+        try await withStoreFixture { fixture in
+            try await fixture.add("harbor", "garden")
+            for text in ["har\0bor", "\0harbor", "harbor\0", "h\0a"] {
+                try await fixture.expect(text, finds: ["harbor"])
+            }
+            try await fixture.expect("\0", finds: ["garden", "harbor"])
+        }
+    }
+
     @Test(arguments: [" ", "a", "ab ", "abc", "\" ", "word word2 "])
     func longQueryDoesNotFail(text: String) async throws {
         try await withStoreFixture { fixture in

@@ -14,8 +14,10 @@ struct PNGImage {
             let width = properties[kCGImagePropertyPixelWidth] as? Int,
             let height = properties[kCGImagePropertyPixelHeight] as? Int
         else { return nil }
-        self.width = width
-        self.height = height
+        let orientation = properties[kCGImagePropertyOrientation] as? Int ?? 1
+        let isTurned = (5...8).contains(orientation)
+        self.width = isTurned ? height : width
+        self.height = isTurned ? width : height
 
         let png = UTType.png.identifier as CFString
         if CGImageSourceGetType(source) == png {

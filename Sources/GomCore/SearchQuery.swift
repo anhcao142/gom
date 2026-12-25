@@ -9,7 +9,9 @@ struct SearchQuery {
     let likePatterns: [String]
 
     init(_ text: String) {
-        let words = String(text.prefix(Self.lengthLimit)).foldedForSearch.split(whereSeparator: \.isWhitespace)
+        // FTS5 reads a query only up to the first null character.
+        let input = text.prefix(Self.lengthLimit).replacingScalars("\0", with: "")
+        let words = input.foldedForSearch.split(whereSeparator: \.isWhitespace)
         let longWords = words.filter { $0.unicodeScalars.count >= Self.trigramLength }
         let shortWords = words.filter { $0.unicodeScalars.count < Self.trigramLength }
         let phrases = longWords.map { "\"\($0.replacingScalars("\"", with: "\"\""))\"" }
