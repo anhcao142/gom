@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var clipboardMonitor = ClipboardMonitor(pasteboard: .general) { [unowned self] in save($0) }
     private lazy var searchPanel = SearchPanel(store: store)
     private lazy var searchHotKey = SearchHotKey { [unowned self] in searchClipboard() }
+    private let updater = Updater()
     private lazy var power = powerMonitor.reading()
     private var countdownTimer: Timer?
 
@@ -75,6 +76,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func openClipboardSettings() {
         guard let url = URL(string: Self.clipboardSettings) else { return }
         NSWorkspace.shared.open(url)
+    }
+
+    @objc func checkForUpdates() {
+        updater.start()
     }
 
     @objc func toggleStartAtLogin() {

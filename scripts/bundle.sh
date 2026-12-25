@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 swift build -c release
 binaries=$(swift build -c release --show-bin-path)
 app=build/Gom.app
+certificate=513C9E1A6DFAE26A6740BBE98CDF8E906F353CE9
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -45,11 +46,12 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-certificate=${GOM_CERTIFICATE:-}
-if [[ -n "$certificate" ]]; then
+# Without -v, because a self-made certificate is not trusted and -v would hide it.
+identities=$(security find-identity -p codesigning)
+if [[ "$identities" == *"$certificate"* ]]; then
     codesign --force --sign "$certificate" "$app"
     echo "Built $app"
 else
     codesign --force --sign - "$app"
-    echo "Built $app, signed ad hoc. macOS will ask for clipboard access again after each build."
+    echo "Built $app, signed ad hoc. An installed Gom will not accept this build as an update."
 fi

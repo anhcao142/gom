@@ -19,7 +19,9 @@ final class StatusMenu {
             title: "Search clipboard…", action: #selector(AppDelegate.searchClipboard),
             keyEquivalent: SearchShortcut.menuKey)
         searchItem.keyEquivalentModifierMask = SearchShortcut.menuModifiers
-        for item in [stopItem, searchItem, pauseItem, accessItem, loginItem] {
+        let updateItem = NSMenuItem(
+            title: "Check for Updates…", action: #selector(AppDelegate.checkForUpdates), keyEquivalent: "")
+        for item in [stopItem, searchItem, pauseItem, accessItem, updateItem, loginItem] {
             item.target = target
         }
         awakeHeader.isEnabled = false
@@ -38,6 +40,7 @@ final class StatusMenu {
             pauseItem,
             accessItem,
             .separator(),
+            updateItem,
             loginItem,
             NSMenuItem(title: "Quit Gom", action: #selector(NSApplication.terminate), keyEquivalent: "q"),
         ]

@@ -1,7 +1,7 @@
 # Gom
 
 Gom is a small macOS menu bar app that does three things: it shows the power of your charger and battery, keeps
-your Mac awake, and keeps a history of what you copy. Everything stays on your Mac.
+your Mac awake, and keeps a history of what you copy. What you copy stays on your Mac.
 
 ## The menu bar item
 
@@ -47,8 +47,9 @@ pause ends when you choose it again, or when Gom restarts.
 
 ## Privacy
 
-Gom never uses the network. The history is in `Library/Application Support/Gom`, in a folder that only your user
-account can open. It is not encrypted by Gom, and a backup of your Mac can hold a copy of it.
+Gom goes online only when you choose **Check for Updates…**, and it never sends what you copy. The history is in
+`Library/Application Support/Gom`, in a folder that only your user account can open. It is not encrypted by Gom,
+and a backup of your Mac can hold a copy of it.
 
 ## Permissions
 
@@ -59,6 +60,21 @@ do, Gom does not read the clipboard, so macOS does not ask at every copy.
 
 The watts, keep awake and the shortcut need no permission.
 
+## Updates
+
+Choose **Check for Updates…** in the menu. Gom downloads the latest release from GitHub, checks that it is signed
+with the Gom certificate, and asks before it replaces itself and restarts. It never goes online unless you choose
+this item. A restart ends keep awake, as quitting does.
+
+The system log gets a line for each check, each update and the reason when one fails. To read it, run:
+
+```sh
+log show --last 1h --predicate 'subsystem == "io.github.anhcao142.gom"'
+```
+
+Releases are built for Apple silicon. They are signed with the same certificate, so macOS keeps the clipboard
+permission after an update. An app that you built without the certificate may lose it after its first update.
+
 ## Build and install
 
 You need macOS 26 or later and Xcode 26 or later.
@@ -67,5 +83,5 @@ You need macOS 26 or later and Xcode 26 or later.
 2. Copy `build/Gom.app` to `/Applications` and open it.
 3. To open Gom by itself when you log in, choose **Start at login** in the menu.
 
-The script signs the app ad hoc, so macOS asks for clipboard access again after each build. To keep it, set
-`GOM_CERTIFICATE` to the name of a code signing certificate in your keychain before you run it.
+Without the release certificate in your keychain, the script signs the app ad hoc, so macOS may treat a rebuilt copy
+as a different app and ask for clipboard access again.
